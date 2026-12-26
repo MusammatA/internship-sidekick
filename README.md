@@ -41,7 +41,7 @@ It will interview you, fill in your profile, and walk you through the steps belo
 ### 1. Install
 
 ```bash
-git clone https://github.com/<you>/internship-sidekick.git
+git clone https://github.com/MusammatA/internship-sidekick.git
 cd internship-sidekick
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
