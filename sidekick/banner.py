@@ -282,13 +282,18 @@ def render(weather, season, seed=None):
         # Bjorn (with an umbrella if it's wet)
         sp = sprites[f] or sprites[0]
         bx, by = 112, GROUND - 31
-        if cond in ("rain", "storm"):
-            d.line([(bx + 4, by - 6), (bx + 4, by + 14)], fill=(70, 60, 50))
-            d.pieslice([bx - 12, by - 14, bx + 20, by + 2], 180, 360, fill=(214, 51, 108))
-            for k in range(-12, 21, 8):
-                d.point((bx + k, by - 6), fill=(160, 30, 75))
+        wet = cond in ("rain", "storm")
+        if wet:   # pole first, so Bjorn's fist (sprite columns 6-7, rows 20-22) closes around it
+            px = bx + 7
+            d.line([(px, by - 6), (px, by + 24)], fill=(70, 60, 50))
+            d.pieslice([px - 16, by - 14, px + 16, by + 2], 180, 360, fill=(214, 51, 108))
+            for k in range(-16, 17, 8):
+                d.point((px + k, by - 6), fill=(160, 30, 75))
+            d.point((px, by - 15), fill=(70, 60, 50))
         if sp:
             grid, pal, out = sp["grid"], {k: _hex(v) for k, v in sp["palette"].items()}, _hex(sp["outline"])
+            if wet:   # the umbrella hand can't also hold the fall mug: clear everything left of his body
+                grid = ["." * 6 + row[6:] for row in grid]
             filled = lambda x, y: 0 <= y < len(grid) and 0 <= x < len(grid[y]) and grid[y][x] != "."
             for y in range(-1, 33):
                 for x in range(-1, 33):
@@ -302,7 +307,7 @@ def render(weather, season, seed=None):
         if cond in ("rain", "storm"):
             for x, y in drops:
                 px, py = (x - f * 2) % (W + 40) - 20, (y + f * 6) % GROUND
-                if not (bx - 12 <= px <= bx + 20 and py > by - 14):
+                if not (bx - 9 <= px <= bx + 23 and py > by - 14):
                     d.line([(px, py), (px - 1, py + 3)], fill=(190, 210, 235))
             for k in range(6):                                # splashes
                 sx = (k * 29 + f * 11) % W
