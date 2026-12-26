@@ -1,0 +1,9 @@
+# your personal files: never commit these
+profile.toml
+config.toml
+data/
+.env
+# python
+.venv/
+__pycache__/
+*.pyc

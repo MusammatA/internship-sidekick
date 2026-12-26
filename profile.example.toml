@@ -1,0 +1,44 @@
+# profile.toml: who you are and what you want. This is what makes the search specific to YOU.
+# Copy to profile.toml (python -m sidekick init does it) and replace every REPLACE.
+# This file stays on your computer (it is in .gitignore). Its contents ARE sent to the AI you choose in
+# config.toml, so only write what you are comfortable sharing with that AI provider.
+# Tip: the more concrete you are (projects, tools, dates), the better the matches and the "why you" lines.
+
+# Your first name is only used to greet you in the email. It is NOT sent to the AI unless you set this to true.
+name = "REPLACE (or leave empty)"
+share_name_with_ai = false
+
+school = "REPLACE: e.g. State University (or 'self-taught', 'community college')"
+year = "REPLACE: e.g. sophomore / second year"
+graduation = "REPLACE: e.g. May 2029"
+majors = ["REPLACE: e.g. Computer Science", "Mathematics"]
+
+# What you are applying for, and when.
+target_season = "REPLACE: e.g. Summer 2027"
+looking_for = ["REPLACE: e.g. software engineering internships", "data science internships", "paid research programs (REUs)"]
+
+# Rotated one per search run, so each run explores a different corner. 3-8 entries work well.
+focus_areas = [
+  "REPLACE: e.g. software engineering at mid-size tech companies",
+  "e.g. quant / fintech internships open to sophomores",
+  "e.g. government and national-lab research programs",
+  "e.g. internships for first- and second-year students specifically",
+]
+
+skills = ["REPLACE: e.g. Python", "SQL", "React", "statistics", "Git"]
+
+# A few lines each. Real projects and experience let the AI explain why you fit.
+experience = """
+REPLACE: e.g.
+- Built a recipe-sharing web app with 200 users (Python, Flask, SQLite)
+- Teaching assistant for intro programming, Fall 2026
+- Hackathon: 2nd place, built a study-planner app
+"""
+
+locations = ["REPLACE: e.g. New York, NY", "Remote", "anywhere in the US"]
+work_authorization = "REPLACE: e.g. US citizen / permanent resident / F-1 student (needs CPT) / other"
+
+# Optional extras that sharpen the search.
+interests = ["e.g. climate tech", "education", "developer tools"]
+avoid = ["e.g. unpaid roles", "roles requiring a car", "sales"]
+notes = "e.g. Prefer paid roles. First-generation college student (some programs prioritize this). GPA 3.6."

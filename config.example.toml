@@ -1,0 +1,89 @@
+# config.toml: which AI to use, where to email, and when to run.
+# Copy to config.toml (python -m sidekick init does it). It stays on your computer (it is in .gitignore).
+# API keys and passwords never go in this file: keys live in environment variables, the email password in your keychain.
+
+[sidekick]
+name = "Bjorn"                 # the sidekick who signs your emails; rename freely
+personality = "Theatrical viking energy, dry humor, very organized."   # one line of flavor for the writing
+
+# ---------------------------------------------------------------------------------------------
+# [ai]  Pick ONE block below, uncomment it, and delete the others.
+# "fast" (this block) reads every page, so a cheap/fast model is fine.
+# [ai.smart] (optional) ranks the results and writes the email. Leave it out to use one model for everything.
+# ---------------------------------------------------------------------------------------------
+
+# --- OpenAI ---
+[ai]
+provider = "openai"
+base_url = "https://api.openai.com/v1"
+model = "gpt-4.1-mini"
+api_key_env = "OPENAI_API_KEY"      # the NAME of the environment variable that holds your key
+
+# --- Anthropic (Claude) ---
+# [ai]
+# provider = "anthropic"
+# model = "claude-haiku-5-5"
+# api_key_env = "ANTHROPIC_API_KEY"
+# [ai.smart]
+# model = "claude-sonnet-5-6"
+
+# --- Google Gemini (OpenAI-compatible endpoint) ---
+# [ai]
+# provider = "openai"
+# base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+# model = "gemini-2.5-flash"
+# api_key_env = "GEMINI_API_KEY"
+
+# --- OpenRouter (hundreds of models with one key) ---
+# [ai]
+# provider = "openai"
+# base_url = "https://openrouter.ai/api/v1"
+# model = "REPLACE with a model id from openrouter.ai/models"
+# api_key_env = "OPENROUTER_API_KEY"
+
+# --- Local and free: Ollama / LM Studio / llama.cpp (no key, runs on your computer) ---
+# [ai]
+# provider = "openai"
+# base_url = "http://localhost:11434/v1"     # Ollama. LM Studio: http://localhost:1234/v1, llama.cpp: http://localhost:8080/v1
+# model = "qwen3:8b"                         # a model you have pulled; 7B+ recommended for reading pages
+# timeout_seconds = 600
+
+# --- Any command-line AI you are already logged into (uses your subscription, no API key) ---
+# The prompt is sent on stdin; the answer is read from stdout.
+# [ai]
+# provider = "command"
+# command = "claude -p"          # Claude Code.  Others: "codex exec -", "gemini -p", "ollama run llama3.1", "llm"
+# timeout_seconds = 600
+
+# Example of mixing: a free local model reads pages, a stronger cloud model ranks and writes.
+# [ai.smart]
+# provider = "anthropic"
+# model = "claude-sonnet-5-6"
+# api_key_env = "ANTHROPIC_API_KEY"
+
+[search]
+search_mode = "builtin"      # "builtin" = DuckDuckGo search (free, works with every AI)
+                             # "agent"   = a browsing command-line AI searches by itself (needs provider = "command" in [ai.smart] or [ai])
+queries = 8                  # search queries per run
+results_per_query = 8
+max_pages = 25               # pages opened and checked per run (each is one "fast" AI call)
+keep_per_run = 6             # best postings added to your list per run
+
+[email]
+preset = "gmail"             # gmail | outlook | icloud | yahoo | fastmail   (or set smtp_host/imap_host/ports yourself)
+send_from = "REPLACE: the address that SENDS the briefing, e.g. yourname.sidekick@gmail.com"
+send_to = "REPLACE: where you want to receive it (your main or school inbox)"
+# The briefing is sent from send_from to send_to. You reply DONE / SKIP from send_to; the sidekick reads
+# replies in send_from's inbox. Tip: a separate free Gmail just for the sidekick keeps things tidy.
+
+[weather]
+city = "REPLACE: e.g. Chicago"   # the email banner shows this city's real weather. Set enabled = false to turn it off.
+# lat = 41.88                    # optional: exact coordinates instead of a city name
+# lon = -87.63
+enabled = true
+
+[schedule]
+scout_every_hours = 12       # how often to search (the scheduler checks every 30 minutes)
+only_between = ""            # e.g. "23:00-07:00" to search only overnight. Empty = any time.
+send_after_hour = 8          # the daily briefing goes out after this hour (urgent deadlines go out right away)
+pause_minutes_when_rate_limited = 60

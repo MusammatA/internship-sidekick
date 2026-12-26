@@ -1,0 +1,3 @@
+pillow>=10        # draws the weather banner
+ddgs>=9           # free DuckDuckGo web search, no API key
+keyring>=24       # keeps your email app password in the system keychain
