@@ -102,7 +102,7 @@ Return JSON with:
 - mission: exactly 3 short action items for this week, most urgent first, each under 16 words, with dates and "#n" refs
 - briefing: 35-70 words, the overall read on this batch, one or two jokes, no lists
 - weather_line: one funny sentence linking today's weather to applying
-- signoff: one short funny, encouraging line, max 16 words"""
+- signoff: one short funny, encouraging line, max 16 words. Do not sign your name (the email adds it)"""
     try:
         out = ask(prompt, "smart")
         if isinstance(out, dict) and out.get("briefing"):
