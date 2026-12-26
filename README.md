@@ -13,6 +13,9 @@ snow, thunderstorms, stars at night, cherry blossoms in spring, falling maple le
 
 ![Weather and season banners](docs/banner-gallery.png)
 
+**Meet Bjorn**, the default sidekick: a pixel viking who changes outfits with the seasons, holds an umbrella when it
+rains, and signs every email. Rename him and set his personality during setup.
+
 ---
 
 ## What it does
@@ -30,21 +33,36 @@ snow, thunderstorms, stars at night, cherry blossoms in spring, falling maple le
 
 ## Setup
 
-You need Python 3.11 or newer and about 15 minutes.
-**Prefer to let your AI do it?** Open this folder in your AI coding tool (Claude Code, Codex, Cursor, Gemini CLI...)
-and say:
-
-> Read SETUP_WITH_AI.md and set this up for me.
-
-It will interview you, fill in your profile, and walk you through the steps below.
-
-### 1. Install
+### The easy way (about 10 minutes, no files to edit)
 
 ```bash
 git clone https://github.com/MusammatA/internship-sidekick.git
 cd internship-sidekick
-python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+./install.sh                       # Windows (PowerShell): powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+The installer sets everything up and starts a guided setup that:
+1. **Finds your AI.** It detects Claude Code, Codex CLI, Gemini CLI, Ollama, LM Studio or llama.cpp on your computer,
+   or lets you paste an API key (OpenAI, Claude, Gemini, OpenRouter). Keys are stored in your system keychain, never
+   in a file. It tests the connection before moving on.
+2. **Asks about you.** School, year, target season, skills, projects, locations, work authorization. Your AI then
+   suggests search angles for you.
+3. **Connects email.** It opens the app-password page for you and tests the login.
+4. **Adds the fun parts.** Your city for the weather banner, and your sidekick's name and personality.
+5. **Sends you a sample briefing**, turns on the schedule, and runs your first search.
+
+Needs Python 3.9 or newer. Run `python -m sidekick setup` again any time to redo it.
+
+### Or let your AI set it up
+
+Open this folder in your AI coding tool (Claude Code, Codex, Cursor, Gemini CLI...) and say:
+
+> Read SETUP_WITH_AI.md and set this up for me.
+
+### Or set it up by hand
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m sidekick init            # creates profile.toml and config.toml for you to fill in
 ```
@@ -71,8 +89,8 @@ Uncomment **one** block in `config.toml`:
 | Ollama / LM Studio / llama.cpp | `provider = "openai"` + `http://localhost:...` | free, runs on your computer |
 | Claude Code / Codex / Gemini CLI | `provider = "command"`, `command = "claude -p"` etc. | uses your existing subscription |
 
-Keys go in environment variables, never in the file. For example, add `export OPENAI_API_KEY=sk-...` to
-`~/.zshrc` or `~/.bashrc` (Windows: `setx OPENAI_API_KEY sk-...`).
+Keys never go in the file. Run `python -m sidekick save-key OPENAI_API_KEY` (use your block's `api_key_env` name) to
+store the key in your system keychain, or set it as an environment variable.
 
 **Two models (optional):** the `[ai]` model reads every page (about 25 small calls per run), so a cheap or local
 model is fine. Add `[ai.smart]` for a stronger model to rank and write the email (2 calls per run). For local
@@ -106,6 +124,7 @@ Set `city = "Your City"`. Set `enabled = false` for no banner.
 
 ```bash
 python -m sidekick check            # tests the AI, search, weather and email login
+python -m sidekick test-email       # sends you a sample briefing
 python -m sidekick preview --open   # sample email in your browser (add --ai to let your AI write it)
 python -m sidekick scout            # a real search now (takes a few minutes)
 python -m sidekick mail --now       # send the briefing now
@@ -149,7 +168,7 @@ Postings you haven't answered appear under "Still open from earlier briefings" u
 | Problem | Fix |
 |---|---|
 | `web search: no results` | Search engines rate-limit sometimes. It tries several automatically; wait and retry. |
-| `HTTP 401` from the AI | The key's environment variable is empty in the shell the scheduler uses. On macOS, `launchd` does not read `~/.zshrc`, so either use a `command` provider or put the key in the plist's `EnvironmentVariables`. |
+| `HTTP 401` / "no API key found" | Save the key with `python -m sidekick save-key <NAME>`. The scheduler cannot see keys set only in `~/.zshrc`, but it can read the keychain. |
 | AI rate limit / quota | Nothing to do. It pauses `pause_minutes_when_rate_limited` and resumes where it stopped. |
 | Gmail login failed | 2-Step Verification must be on, and you need the app password, not your normal password. |
 | Few matches | Add more concrete `focus_areas`, loosen `avoid`, raise `max_pages`. |

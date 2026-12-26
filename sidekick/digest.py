@@ -10,7 +10,7 @@ import random
 import re
 
 from .ai import AIError, ask, describe
-from .core import config, log, parse_deadline, profile, profile_for_ai, sidekick_name, STATE, today
+from .core import SetupError, config, first_name, log, parse_deadline, profile_for_ai, sidekick_name, STATE, today
 from .tracker import days_left, deadline_str, load_apps, sort_key
 
 SANS = "-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica Neue,Helvetica,Arial,sans-serif"
@@ -37,7 +37,10 @@ BRIEF_KEYS = ("subject", "headline", "mission", "briefing", "weather_line", "sig
 
 def scene():
     """Today's weather + season, the animated banner for it, and matching colors."""
-    w_cfg = config().get("weather", {})
+    try:
+        w_cfg = config().get("weather", {})
+    except SetupError:
+        w_cfg = {}
     fallback = {"accent": "#1c7ed6", "soft": "#e7f5ff", "ink": "#1864ab", "weather_tint": "#eef2f5"}
     empty = {"weather": {"cond": "clear"}, "season": "", "gif": None, "theme": fallback, "words": ""}
     if w_cfg.get("enabled", True) is False:
@@ -133,7 +136,7 @@ def build(new, waiting, bid, brief, sc):
     th = sc["theme"]
     acc, soft, ink = th["accent"], th["soft"], th["ink"]
     soon = sum(1 for p in new + waiting if days_left(p) is not None and days_left(p) <= 14)
-    greet = profile().get("name", "").split(" ")[0] if profile().get("name") else ""
+    greet = first_name()
     today_s = f"{today():%A, %B} {today().day}"
     # plain text
     t = [f"{sk.upper()} | {brief['headline']}", sc.get("words", ""), "", f"{greet}," if greet else "", brief["briefing"], "",
@@ -209,7 +212,7 @@ def build(new, waiting, bid, brief, sc):
                      f"STILL OPEN FROM EARLIER BRIEFINGS</div><table role='presentation' cellpadding='0' cellspacing='0'>{rows}</table>", "14px 28px"))
     try:
         credits = f"Pages read and checked by {describe('fast')} · ranked and written by {describe('smart')}"
-    except Exception:
+    except (Exception, SystemExit):
         credits = ""
     h.append(f"<tr><td style='background:#ffffff;padding:18px 28px 26px;border-radius:0 0 14px 14px'>"
              f"<div style='background:{soft};border-radius:12px;padding:14px 16px;font:500 15px/1.5 {SANS}'>"

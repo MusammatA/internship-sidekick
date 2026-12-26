@@ -110,32 +110,44 @@ def fetch_replies(e, batch_ids):
     return [(b, body, mid) for b, body, mid, _ in out]
 
 
-def setup_interactive():
-    """Ask for the sending address and app password in the terminal, test both servers, store the password."""
-    e = dict(config().get("email", {}))
-    if not e.get("send_from") or not e.get("send_to") or "REPLACE" in e["send_from"] + e["send_to"]:
-        raise SystemExit("Fill in [email] send_from and send_to in config.toml first.")
-    print(f"Sending from: {e['send_from']}  ->  to: {e['send_to']}")
-    print("Paste the APP PASSWORD (16 letters for Gmail; it is not shown while you type):")
-    pw = getpass.getpass("> ")
-    if e.get("preset", "gmail") == "gmail":
-        pw = re.sub(r"[^A-Za-z]", "", pw).lower()
-        if len(pw) != 16:
-            raise SystemExit(f"That was {len(pw)} letters. A Gmail app password is exactly 16 letters.")
-    os.environ["SIDEKICK_EMAIL_PASSWORD"] = pw
-    s = settings()
+def save_password(send_from, send_to, preset, pw, smtp_host=None, imap_host=None):
+    """Test the login on both servers, then keep the password in the system keychain. Raises SystemExit on failure."""
+    e = {"send_from": send_from, "send_to": send_to, "preset": preset, "password": pw}
+    smtp, imap = PRESETS.get(preset, (smtp_host, imap_host))
+    e.update(smtp_host=smtp_host or smtp, imap_host=imap_host or imap, smtp_port=587 if preset == "outlook" else 465, imap_port=993)
     try:
-        with _smtp(s):
+        with _smtp(e):
             pass
-        with imaplib.IMAP4_SSL(s["imap_host"], int(s["imap_port"]), timeout=60) as im:
-            im.login(s["send_from"], pw)
+        with imaplib.IMAP4_SSL(e["imap_host"], 993, timeout=60) as im:
+            im.login(send_from, pw)
     except Exception as ex:
-        raise SystemExit(f"Login failed: {ex}\nCheck the address, that 2-Step Verification is on, and that you pasted the app password.")
+        raise SystemExit(f"Login failed: {ex}\nCheck the address, that 2-Step Verification is on, and that you used the app password.")
     try:
         import keyring
-        keyring.set_password(KEYRING_SERVICE, s["send_from"], pw)
-        print("Works. Password saved in your system keychain.")
+        keyring.set_password(KEYRING_SERVICE, send_from, pw)
+        return True
     except Exception as ex:
-        print(f"Works, but the keychain is not available ({ex}).\n"
+        print(f"Login works, but the system keychain is not available ({ex}).\n"
               "Set the environment variable SIDEKICK_EMAIL_PASSWORD to the app password wherever the scheduler runs.")
+        return False
+
+
+def clean_app_password(pw, preset):
+    if preset == "gmail":
+        pw = re.sub(r"[^A-Za-z]", "", pw).lower()
+        if len(pw) != 16:
+            raise SystemExit(f"That was {len(pw)} letters. A Gmail app password is exactly 16 letters (from the yellow box).")
+    return pw.strip()
+
+
+def setup_interactive():
+    """Ask for the app password in the terminal (hidden), test it, store it."""
+    e = dict(config().get("email", {}))
+    if not e.get("send_from") or not e.get("send_to") or "REPLACE" in e["send_from"] + e["send_to"]:
+        raise SystemExit("Fill in [email] send_from and send_to in config.toml first (or run: python -m sidekick setup).")
+    print(f"Sending from: {e['send_from']}  ->  to: {e['send_to']}")
+    print("Paste the APP PASSWORD (hidden while you type):")
+    pw = clean_app_password(getpass.getpass("> "), e.get("preset", "gmail"))
+    if save_password(e["send_from"], e["send_to"], e.get("preset", "gmail"), pw, e.get("smtp_host"), e.get("imap_host")):
+        print("Works. Password saved in your system keychain.")
     log("email set up")

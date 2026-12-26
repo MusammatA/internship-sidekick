@@ -1,8 +1,11 @@
 """internship-sidekick commands.   python -m sidekick <command>
 
-  init          create profile.toml and config.toml from the examples
+  setup         guided setup: answers a few questions, finds your AI, connects email, turns on the schedule
+  init          (manual alternative) create profile.toml and config.toml from the examples to edit by hand
   check         test your AI, the web search, the weather and your email login
+  save-key NAME store an API key in the system keychain (e.g. save-key OPENAI_API_KEY), asked hidden
   setup-email   store your email app password in the system keychain (asked in the terminal, never shown)
+  test-email    send yourself a sample briefing (sample postings, nothing is tracked)
   preview       build a sample email (sample postings) at data/reports/preview.html
   scout         search for postings now
   mail          read your DONE/SKIP replies and send the briefing if one is due
@@ -113,6 +116,37 @@ def cmd_preview(args):
         webbrowser.open(out.as_uri())
 
 
+def cmd_setup(_):
+    from .setup_wizard import run
+    run()
+
+
+def cmd_save_key(args):
+    import getpass
+    import keyring
+    if not args:
+        return print("Usage: python -m sidekick save-key OPENAI_API_KEY   (use the api_key_env name from config.toml)")
+    key = getpass.getpass(f"Paste the value for {args[0]} (hidden while you type): ").strip()
+    keyring.set_password("internship-sidekick", args[0], key)
+    print("Saved in your system keychain. The sidekick (and its scheduler) will find it there.")
+
+
+def cmd_test_email(args):
+    from . import digest, mailer
+    e = mailer.settings()
+    if not e:
+        return print("Email is not set up yet: python -m sidekick setup-email")
+    posts = [dict(p, status="new") for p in SAMPLE]
+    for p, days in zip(posts, (2, 9, 30)):
+        p["deadline"] = str(today() + dt.timedelta(days=days))
+    sc = digest.scene()
+    brief = digest.write_briefing(posts, [], 0, sc)
+    brief["subject"] = "Sample briefing: this is how they will look"
+    text, html = digest.build(posts, [], "TEST", brief, sc)
+    mailer.send(e, digest.subject(brief, "TEST"), text, html, banner_gif=sc.get("gif"))
+    print(f"Sent a sample to {e['send_to']}. Not there in a minute? Check spam and mark it 'Not spam'.")
+
+
 def cmd_scout(_):
     from .scout import scout
     return scout()
@@ -219,14 +253,27 @@ def cmd_schedule(args):
         subprocess.run(["launchctl", "load", str(plist)], check=True)
         print(f"Scheduled every 30 minutes (and at login): {plist}\nRemove with: python -m sidekick schedule --remove")
     elif system == "Windows":
-        cmd = f'schtasks /Create /SC MINUTE /MO 30 /TN internship-sidekick /TR "cmd /c cd /d {ROOT} && \\"{py}\\" -m sidekick tick" /F'
-        print("Run this in a terminal (copy-paste):\n\n" + cmd + "\n\nRemove later with: schtasks /Delete /TN internship-sidekick /F")
+        if "--remove" in args:
+            subprocess.run(["schtasks", "/Delete", "/TN", "internship-sidekick", "/F"])
+            return
+        tr = f'cmd /c cd /d "{ROOT}" && "{py}" -m sidekick tick'
+        r = subprocess.run(["schtasks", "/Create", "/SC", "MINUTE", "/MO", "30", "/TN", "internship-sidekick", "/TR", tr, "/F"],
+                           capture_output=True, text=True)
+        print("Scheduled every 30 minutes (Task Scheduler: internship-sidekick).\nRemove with: python -m sidekick schedule --remove"
+              if r.returncode == 0 else f"Could not create the task: {r.stderr or r.stdout}")
     else:
-        line = f"*/30 * * * * cd {ROOT} && {py} -m sidekick tick >> {DATA}/cron.log 2>&1"
-        print("Add this line with `crontab -e`:\n\n" + line)
+        line = f"*/30 * * * * cd '{ROOT}' && '{py}' -m sidekick tick >> '{DATA}/cron.log' 2>&1"
+        cur = subprocess.run(["crontab", "-l"], capture_output=True, text=True).stdout
+        kept = "".join(l + "\n" for l in cur.splitlines() if "sidekick tick" not in l)
+        if "--remove" in args:
+            subprocess.run(["crontab", "-"], input=kept, text=True)
+            return print("schedule removed")
+        r = subprocess.run(["crontab", "-"], input=kept + line + "\n", text=True)
+        print("Scheduled every 30 minutes (crontab).\nRemove with: python -m sidekick schedule --remove"
+              if r.returncode == 0 else "Could not edit crontab. Add this line with `crontab -e`:\n" + line)
 
 
-COMMANDS = {"init": cmd_init, "check": cmd_check, "setup-email": cmd_setup_email, "preview": cmd_preview,
+COMMANDS = {"setup": cmd_setup, "save-key": cmd_save_key, "test-email": cmd_test_email, "init": cmd_init, "check": cmd_check, "setup-email": cmd_setup_email, "preview": cmd_preview,
             "scout": cmd_scout, "mail": cmd_mail, "tick": cmd_tick, "schedule": cmd_schedule}
 
 

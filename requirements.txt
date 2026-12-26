@@ -1,3 +1,4 @@
 pillow>=10        # draws the weather banner
 ddgs>=9           # free DuckDuckGo web search, no API key
 keyring>=24       # keeps your email app password in the system keychain
+tomli>=2; python_version < "3.11"   # settings reader for older Python

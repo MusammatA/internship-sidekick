@@ -36,7 +36,8 @@ Keep each message short and friendly. Ask one topic at a time.
 
 ### Step 1: Install
 
-Check `python3 --version` (3.11+ needed). Then run:
+Check `python3 --version` (3.9+ needed). If the person would rather answer questions in the terminal than chat with
+you, run `./install.sh` and let the guided setup (`python -m sidekick setup`) do everything; you can stop here. Otherwise run:
 
 ```
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt && python -m sidekick init
@@ -72,8 +73,9 @@ Ask which AI they have access to and pick the matching block in `config.example.
 - **Logged into a command-line AI** (Claude Code, Codex, Gemini CLI): `provider = "command"` with
   `command = "claude -p"`, `"codex exec -"` or `"gemini -p"`. It uses their subscription; no key needed. Verify that
   the command works non-interactively: `echo 'Reply with {"ok": true}' | claude -p`.
-- **An API key:** the `openai` / `anthropic` / Gemini / OpenRouter block. Tell them to add
-  `export NAME_OF_KEY=...` to their shell profile themselves. Do not ask for the value.
+- **An API key:** the `openai` / `anthropic` / Gemini / OpenRouter block. Have them run
+  `.venv/bin/python -m sidekick save-key NAME_OF_KEY` in their own terminal (hidden input, saved to the keychain,
+  works with the scheduler). Do not ask for the value.
 - **Nothing paid:** a local model through Ollama or LM Studio (`ollama pull qwen3:8b`, then the localhost block), or
   Gemini's free tier.
 - **Optional:** an `[ai.smart]` stronger model for ranking and writing, with a cheap or local model in `[ai]` for
@@ -101,7 +103,7 @@ password pages (Outlook, iCloud, Yahoo) and set `preset`.
 
 ```
 .venv/bin/python -m sidekick check
-.venv/bin/python -m sidekick preview --ai --open
+.venv/bin/python -m sidekick test-email
 .venv/bin/python -m sidekick scout
 .venv/bin/python -m sidekick mail --now
 ```
@@ -115,9 +117,8 @@ higher `max_pages`. Tell them to look for the email, including spam.
 Run `.venv/bin/python -m sidekick schedule`. On macOS this installs a LaunchAgent. On Linux and Windows it prints a
 crontab line or a `schtasks` command: help them add it.
 
-If they use an API key on macOS, note that launchd does not read `~/.zshrc`. Either use a `command` provider, or add
-the key to the plist under `EnvironmentVariables` only if they choose to, explaining that it is stored in plain text
-in their LaunchAgents folder.
+If they use an API key, make sure it was saved with `save-key`. The scheduler cannot see keys that exist only in a shell
+profile.
 
 ### Step 7: Explain how to use it
 

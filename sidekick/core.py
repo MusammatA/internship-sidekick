@@ -4,7 +4,11 @@ import hashlib
 import json
 import re
 import sys
-import tomllib
+
+try:
+    import tomllib                      # Python 3.11+
+except ModuleNotFoundError:            # Python 3.9 / 3.10
+    import tomli as tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -55,7 +59,18 @@ def profile_for_ai():
 
 
 def sidekick_name():
-    return config().get("sidekick", {}).get("name", "Bjorn")
+    try:
+        return config().get("sidekick", {}).get("name", "Bjorn")
+    except SetupError:
+        return "Bjorn"
+
+
+def first_name():
+    """For the greeting only. Never sent to the AI."""
+    try:
+        return (profile().get("name") or "").strip().split(" ")[0]
+    except SetupError:
+        return ""
 
 
 def log(msg):

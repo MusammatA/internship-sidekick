@@ -58,8 +58,14 @@ def _key(s):
     if not env:
         return ""
     key = os.environ.get(env, "")
+    if not key:                          # saved by `python -m sidekick setup` in the system keychain
+        try:
+            import keyring
+            key = keyring.get_password("internship-sidekick", env) or ""
+        except Exception:
+            key = ""
     if not key:
-        raise AIError(f"the environment variable {env} is empty (it should hold your API key)")
+        raise AIError(f"no API key found: set the environment variable {env}, or run `python -m sidekick setup` to save it")
     return key
 
 
